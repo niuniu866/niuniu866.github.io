@@ -1,13 +1,9 @@
+# 已停用定时自动同步（原数据源为腾讯文档收集表）。
+# 更换记录改为直接在 GitHub 维护 data.json；如确需临时从腾讯文档导入，
+# 可在 GitHub 仓库 Actions 页面手动运行本工作流（workflow_dispatch）。
 name: Sync filter records
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'sync_records.py'
-      - '.github/workflows/sync-records.yml'
-  schedule:
-    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
   workflow_dispatch:
 
 permissions:
