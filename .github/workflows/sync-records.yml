@@ -1,6 +1,11 @@
 name: Sync filter records
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'sync_records.py'
+      - '.github/workflows/sync-records.yml'
   schedule:
     - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
   workflow_dispatch:
