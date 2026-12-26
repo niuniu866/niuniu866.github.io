@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>海尔净水器 · 滤芯更换记录</title>
+<style>
+  :root { --blue:#285aa0; --bg:#f4f7fb; --line:#d8e2ef; --text:#191919; --muted:#6b7785; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+  header { background:var(--blue); color:#fff; padding:18px 18px 16px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; font-size:13px; color:#dce8fa; }
+  main { max-width:560px; margin:0 auto; padding:14px 14px 40px; }
+  .card { background:#fff; border-radius:14px; padding:14px 16px; margin-bottom:12px; box-shadow:0 2px 10px rgba(30,60,100,.06); }
+  .filters { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .filter { background:#fff; border-radius:12px; padding:12px; box-shadow:0 2px 10px rgba(30,60,100,.06); }
+  .f-head { display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; }
+  .dot { width:26px; height:26px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; flex:none; }
+  .c1 { background:#d9a40e; } .c2 { background:#1e9646; } .c3 { background:#1e64c8; } .c4 { background:#c87814; }
+  .f-meta { font-size:12px; color:var(--muted); margin-top:6px; line-height:1.6; }
+  .f-meta b { color:var(--text); }
+  h2 { font-size:16px; margin:0 0 10px; }
+  .seg { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .seg label { flex:1 1 40%; border:1.5px solid var(--line); border-radius:10px; padding:9px 10px; font-size:14px; display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none; }
+  .seg input { width:18px; height:18px; accent-color:var(--blue); }
+  .seg label.on { border-color:var(--blue); background:#eef4fd; }
+  .row { display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+  .row label { flex:1; font-size:13px; color:var(--muted); display:block; }
+  .row input[type=date], .row input[type=text] { width:100%; margin-top:4px; padding:10px; font-size:15px; border:1.5px solid var(--line); border-radius:10px; font-family:inherit; color:var(--text); background:#fff; }
+  button.primary { width:100%; padding:12px; border:none; border-radius:11px; background:var(--blue); color:#fff; font-size:16px; font-weight:700; }
+  button.primary:active { opacity:.85; }
+  .msg { font-size:13px; color:#23864a; margin-top:8px; min-height:18px; }
+  .rec { display:flex; align-items:flex-start; gap:10px; padding:11px 0; border-bottom:1px solid var(--line); }
+  .rec:last-child { border-bottom:none; }
+  .rec .date { font-weight:700; font-size:15px; white-space:nowrap; }
+  .rec .body { flex:1; min-width:0; }
+  .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:20px; background:#eef4fd; color:var(--blue); margin:0 4px 4px 0; }
+  .rec .note { font-size:12px; color:var(--muted); margin-top:3px; word-break:break-all; }
+  .rec .del { border:none; background:none; color:#b44; font-size:12px; padding:4px 2px; }
+  .empty { font-size:13px; color:var(--muted); padding:8px 0; }
+  footer { text-align:center; font-size:11px; color:#9aa6b4; margin-top:16px; line-height:1.7; }
+  .tip { font-size:12px; color:var(--muted); line-height:1.6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>海尔净水器 · 滤芯更换记录</h1>
+  <p>每换一次，勾选滤芯并记下日期；记录保存在本机浏览器</p>
+</header>
+<main>
+  <div class="filters" id="filters"></div>
+
+  <div class="card" style="margin-top:12px">
+    <h2>记录一次更换</h2>
+    <div class="seg" id="seg"></div>
+    <div class="row">
+      <label>更换日期
+        <input type="date" id="date">
+      </label>
+    </div>
+    <div class="row">
+      <label>备注（可选，比如换芯来源、价格）
+        <input type="text" id="note" maxlength="60" placeholder="例如：京东旗舰店，PP棉2支">
+      </label>
+    </div>
+    <button class="primary" id="save">保存记录</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>更换历史</h2>
+    <div id="list"></div>
+  </div>
+
+  <div class="tip">建议周期：1号 PP棉 3–6 个月 · 2号 CTO 6–12 个月 · 3号 RO 膜 24–36 个月 · 4号 后置活性炭 6–12 个月；实际以说明书及机器换芯指示为准。</div>
+  <footer>记录仅保存在这台手机当前浏览器中，不会上传。<br>换手机或清除浏览器数据前请先截图备份。</footer>
+</main>
+
+<script>
+(function(){
+  var FILTERS = [
+    { id:1, name:'PP棉滤芯',      short:'1号 PP棉',  cls:'c1', cycle:'3–6 个月',   maxMonths:6  },
+    { id:2, name:'前置活性炭 CTO', short:'2号 CTO',  cls:'c2', cycle:'6–12 个月',  maxMonths:12 },
+    { id:3, name:'RO 反渗透膜',    short:'3号 RO膜', cls:'c3', cycle:'24–36 个月', maxMonths:36 },
+    { id:4, name:'后置活性炭',     short:'4号 后置炭', cls:'c4', cycle:'6–12 个月', maxMonths:12 }
+  ];
+  var KEY = 'haier_filter_log_v1';
+  var $ = function(id){ return document.getElementById(id); };
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+  function saveAll(a){ localStorage.setItem(KEY, JSON.stringify(a)); }
+  var records = load();
+
+  function fmtToday(){
+    var d = new Date();
+    var p = function(n){ return (n<10?'0':'')+n; };
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+  }
+  function addMonths(dateStr, m){
+    var d = new Date(dateStr+'T00:00:00');
+    if (isNaN(d)) return '';
+    var day = d.getDate();
+    d.setMonth(d.getMonth()+m);
+    if (d.getDate() !== day) d.setDate(0);
+    var p = function(n){ return (n<10?'0':'')+n; };
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+  }
+  function fmtCN(dateStr){
+    var d = new Date(dateStr+'T00:00:00');
+    if (isNaN(d)) return dateStr;
+    return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
+  }
+
+  function renderFilters(){
+    var html = '';
+    FILTERS.forEach(function(f){
+      var last = null;
+      records.forEach(function(r){ if (r.filters.indexOf(f.id)>=0 && (!last || r.date > last)) last = r.date; });
+      var due = last ? addMonths(last, f.maxMonths) : null;
+      html += '<div class="filter"><div class="f-head"><span class="dot '+f.cls+'">'+f.id+'</span>'+f.name+'</div>'+'<div class="f-meta">建议周期：<b>'+f.cycle+'</b><br>'+(last ? ('上次更换：<b>'+fmtCN(last)+'</b><br>按周期上限估算下次：'+fmtCN(due)) : '上次更换：暂无记录')+'</div></div>';
+    });
+    $('filters').innerHTML = html;
+  }
+
+  function renderSeg(){
+    var html = '';
+    FILTERS.forEach(function(f){
+      html += '<label data-id="'+f.id+'"><input type="checkbox" value="'+f.id+'"><span>'+f.short+'</span></label>';
+    });
+    $('seg').innerHTML = html;
+    Array.prototype.forEach.call($('seg').querySelectorAll('label'), function(lb){
+      var cb = lb.querySelector('input');
+      cb.addEventListener('change', function(){ lb.classList.toggle('on', cb.checked); });
+    });
+  }
+
+  function renderList(){
+    if (!records.length){ $('list').innerHTML = '<div class="empty">还没有记录。换滤芯后在上面勾选并保存吧。</div>'; return; }
+    var arr = records.slice().sort(function(a,b){ return b.date.localeCompare(a.date) || b.ts - a.ts; });
+    var html = '';
+    arr.forEach(function(r){
+      var tags = '';
+      r.filters.slice().sort(function(a,b){return a-b;}).forEach(function(id){
+        var f = FILTERS.filter(function(x){return x.id===id;})[0];
+        if (f) tags += '<span class="tag">'+f.short+'</span>';
+      });
+      html += '<div class="rec"><div class="date">'+r.date+'</div><div class="body">'+tags+(r.note ? '<div class="note">'+escapeHtml(r.note)+'</div>' : '')+'</div><button class="del" data-ts="'+r.ts+'">删除</button></div>';
+    });
+    $('list').innerHTML = html;
+    Array.prototype.forEach.call($('list').querySelectorAll('.del'), function(b){
+      b.addEventListener('click', function(){
+        if (!confirm('确定删除这条记录？')) return;
+        var ts = Number(b.getAttribute('data-ts'));
+        records = records.filter(function(r){ return r.ts !== ts; });
+        saveAll(records); renderAll();
+      });
+    });
+  }
+
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+
+  function renderAll(){ renderFilters(); renderList(); }
+
+  $('save').addEventListener('click', function(){
+    var picked = [];
+    Array.prototype.forEach.call($('seg').querySelectorAll('input:checked'), function(cb){ picked.push(Number(cb.value)); });
+    var date = $('date').value;
+    if (!picked.length){ $('msg').textContent = '请先勾选换了哪一级滤芯'; $('msg').style.color='#b44'; return; }
+    if (!date){ $('msg').textContent = '请选择更换日期'; $('msg').style.color='#b44'; return; }
+    records.push({ ts: Date.now(), date: date, filters: picked, note: $('note').value.trim() });
+    saveAll(records);
+    $('msg').style.color = '#23864a';
+    $('msg').textContent = '已记录：' + fmtCN(date) + ' 更换了 ' + picked.map(function(id){ return FILTERS.filter(function(x){return x.id===id;})[0].name; }).join('、');
+    $('note').value = '';
+    Array.prototype.forEach.call($('seg').querySelectorAll('input'), function(cb){ cb.checked = false; cb.parentElement.classList.remove('on'); });
+    renderAll();
+  });
+
+  $('date').value = fmtToday();
+  renderSeg();
+  renderAll();
+})();
+</script>
+</body>
+</html>
