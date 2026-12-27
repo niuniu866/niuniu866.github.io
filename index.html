@@ -38,19 +38,48 @@
   footer a { color:#6c85a6; text-decoration:underline; text-underline-offset:2px; }
   .tip { font-size:11.5px; color:var(--muted); line-height:1.7; }
   .hidden { display:none; }
+
+  .field-label { font-size:12.5px; color:var(--muted); margin:0 0 7px; }
+  .chips { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:12px; padding:9px 10px; font-size:13px; color:var(--text); text-align:left; cursor:pointer; display:flex; align-items:center; gap:7px; font-family:inherit; line-height:1.3; }
+  .chip .tick { width:16px; height:16px; border-radius:5px; border:1.5px solid #b9c7da; display:inline-flex; align-items:center; justify-content:center; font-size:11px; color:#fff; flex:none; }
+  .chip.on { border-color:var(--blue); background:#eef4fd; }
+  .chip.on .tick { background:var(--blue); border-color:var(--blue); }
+  .date-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  .date-row .field-label { margin:0; }
+  input[type=date], .text-input { border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:13.5px; font-family:inherit; color:var(--text); background:#fff; }
+  .text-input { width:100%; margin-bottom:10px; }
+  .btn { width:100%; border:none; border-radius:12px; background:var(--blue); color:#fff; font-size:15px; font-weight:700; padding:12px; font-family:inherit; cursor:pointer; }
+  .btn:disabled { opacity:.6; }
+  .msg { font-size:12px; margin-top:8px; min-height:16px; line-height:1.5; }
+  .msg.ok { color:#1e9646; }
+  .msg.err { color:#c8372d; }
 </style>
 </head>
 <body>
 <header>
   <h1>海尔净水器 · 滤芯更换记录</h1>
-  <p>公开共享的更换记录 · 扫码即可查看最新历史</p>
+  <p>公开共享的更换记录 · 扫码即可查看并添加</p>
 </header>
 <main>
   <div class="card">
     <div class="note-card">
       <span class="ico">i</span>
-      <p>本页为公开共享的滤芯更换记录，无需登录即可查看；记录由维护者在 GitHub 仓库统一更新。</p>
+      <p>本页为公开共享的滤芯更换记录，无需登录即可查看；扫码后可直接添加一条更换记录。</p>
     </div>
+  </div>
+
+  <div class="card" id="add-card">
+    <div class="section-head"><h2>记录更换</h2></div>
+    <div class="field-label">这次换了哪几级滤芯（可多选）</div>
+    <div class="chips" id="chips"></div>
+    <div class="date-row">
+      <label class="field-label" for="date">更换日期</label>
+      <input type="date" id="date">
+    </div>
+    <input type="text" id="submitter" class="text-input" placeholder="填写人（选填）" maxlength="12" autocomplete="off">
+    <button type="button" id="saveBtn" class="btn">保存记录</button>
+    <div class="msg" id="msg"></div>
   </div>
 
   <div class="section-head">
@@ -64,18 +93,27 @@
       <h2>更换历史</h2>
       <span class="count" id="count"></span>
     </div>
-    <div id="list"><div class="empty">正在加载共享记录…</div></div>
+    <div id="list"><div class="empty">正在加载记录…</div></div>
   </div>
 
   <div class="card">
     <div class="tip">建议周期：1级 PP棉 3–6 个月 · 2级 前置活性炭 CTO 6–12 个月 · 3级 RO 反渗透膜 24–36 个月 · 4级 后置活性炭 6–12 个月；实际以说明书及机器换芯提示为准。</div>
   </div>
 
-  <footer>记录数据托管于 GitHub 公开仓库，由维护者更新。<br><a href="https://github.com/niuniu866/niuniu866.github.io" target="_blank" rel="noopener">github.com/niuniu866/niuniu866.github.io</a></footer>
+  <footer>记录数据托管于 GitHub 公开仓库，扫码添加即时写入。<br><a href="https://github.com/niuniu866/niuniu866.github.io" target="_blank" rel="noopener">github.com/niuniu866/niuniu866.github.io</a></footer>
 </main>
 
 <script>
 (function(){
+  var GH = {
+    owner: 'niuniu866',
+    repo: 'niuniu866.github.io',
+    branch: 'main',
+    path: 'data.json',
+    token: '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'
+  };
+  var API = 'https://api.github.com/repos/' + GH.owner + '/' + GH.repo + '/contents/' + encodeURI(GH.path);
+
   var FILTERS = [
     { id:1, name:'1级 PP棉滤芯',        short:'1级 PP棉',   cls:'c1', cycle:'3–6 个月',   maxMonths:6  },
     { id:2, name:'2级 前置活性炭CTO',    short:'2级 CTO',    cls:'c2', cycle:'6–12 个月',  maxMonths:12 },
@@ -83,6 +121,8 @@
     { id:4, name:'4级 后置活性炭',       short:'4级 后置炭', cls:'c4', cycle:'6–12 个月',  maxMonths:12 }
   ];
   var $ = function(id){ return document.getElementById(id); };
+  var saveBtn = $('saveBtn');
+  var selected = {};
 
   function escapeHtml(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
 
@@ -93,6 +133,17 @@
     if (/^3级|^3号|RO|反渗透/i.test(s)) return 3;
     if (/^4级|^4号|后置活性炭|后置炭/i.test(s)) return 4;
     return 0;
+  }
+
+  function byId(id){
+    for (var i = 0; i < FILTERS.length; i++) if (FILTERS[i].id === id) return FILTERS[i];
+    return null;
+  }
+
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function todayStr(){
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   }
 
   function parseDate(dateStr){
@@ -117,7 +168,7 @@
   function render(data){
     var records = Array.isArray(data && data.records) ? data.records : [];
     records.sort(function(a,b){
-      return String(b.date||'').localeCompare(String(a.date||'')) || String(b.updated_at||'').localeCompare(String(a.updated_at||''));
+      return String(b.date||'').localeCompare(String(a.date||'')) || String(b.submitted_at||b.updated_at||'').localeCompare(String(a.submitted_at||a.updated_at||''));
     });
 
     var htmlFilters = '';
@@ -137,7 +188,7 @@
 
     $('count').textContent = records.length ? ('共 ' + records.length + ' 条') : '';
     if (!records.length){
-      $('list').innerHTML = '<div class="empty">还没有更换记录。记录由维护者在 GitHub 更新，刷新页面即可看到最新内容。</div>';
+      $('list').innerHTML = '<div class="empty">还没有更换记录。换完滤芯后，在上面点选级别、填好日期，点「保存记录」即可添加。</div>';
     } else {
       var html = '';
       records.forEach(function(r){
@@ -148,8 +199,8 @@
           if (x) tags += '<span class="tag">'+escapeHtml(x)+'</span>';
         });
         var meta = [];
-        if (r.submitter) meta.push('提交者：'+r.submitter);
-        if (r.submitted_at) meta.push('提交于 '+r.submitted_at.slice(0,16));
+        if (r.submitter) meta.push('填写人：'+r.submitter);
+        if (r.submitted_at) meta.push('提交于 '+String(r.submitted_at).slice(0,16).replace('T',' '));
         html += '<div class="rec"><div class="date">'+escapeHtml(fmtCN(r.date))+'</div><div class="body">'+tags+
                 (meta.length ? '<div class="note">'+escapeHtml(meta.join(' · '))+'</div>' : '')+'</div></div>';
       });
@@ -163,15 +214,132 @@
     }
   }
 
-  fetch('./data.json?v=' + Date.now(), { cache:'no-store' })
-    .then(function(r){ if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-    .then(render)
-    .catch(function(){
-      $('filters').innerHTML = FILTERS.map(function(f){
-        return '<div class="filter"><div class="f-head"><span class="dot '+f.cls+'">'+f.id+'</span>'+escapeHtml(f.name)+'</div><div class="f-meta">建议周期：<b>'+f.cycle+'</b></div></div>';
-      }).join('');
-      $('list').innerHTML = '<div class="empty">共享记录暂时加载失败，请稍后刷新重试；也可前往 GitHub 仓库查看 data.json。</div>';
+  function setMsg(text, cls){
+    var el = $('msg');
+    el.textContent = text || '';
+    el.className = 'msg' + (cls ? ' ' + cls : '');
+  }
+
+  // ---- 滤芯选择 chips ----
+  FILTERS.forEach(function(f){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip';
+    btn.innerHTML = '<span class="tick">✓</span>' + escapeHtml(f.short);
+    btn.addEventListener('click', function(){
+      selected[f.id] = !selected[f.id];
+      btn.classList.toggle('on', !!selected[f.id]);
     });
+    $('chips').appendChild(btn);
+  });
+
+  // ---- GitHub API ----
+  function apiHeaders(){
+    return { 'Authorization': 'Bearer ' + GH.token, 'Accept': 'application/vnd.github+json' };
+  }
+  function b64DecodeUtf8(b64){
+    var bin = atob(String(b64).replace(/\s+/g, ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function b64EncodeUtf8(str){
+    var bytes = new TextEncoder().encode(str);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  async function fetchRemote(){
+    var r = await fetch(API + '?ref=' + GH.branch + '&t=' + Date.now(), { headers: apiHeaders(), cache: 'no-store' });
+    if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+    var d = await r.json();
+    return { sha: d.sha, data: JSON.parse(b64DecodeUtf8(d.content)) };
+  }
+
+  async function putRemote(data, sha, message){
+    var r = await fetch(API, {
+      method: 'PUT',
+      headers: Object.assign({ 'Content-Type': 'application/json' }, apiHeaders()),
+      body: JSON.stringify({
+        message: message,
+        content: b64EncodeUtf8(JSON.stringify(data, null, 2) + '\n'),
+        sha: sha,
+        branch: GH.branch
+      })
+    });
+    var j = {};
+    try { j = await r.json(); } catch (e) {}
+    if (!r.ok) { var err = new Error(j.message || ('HTTP ' + r.status)); err.status = r.status; throw err; }
+    return j;
+  }
+
+  async function loadRecords(){
+    try {
+      var remote = await fetchRemote();
+      render(remote.data);
+    } catch (e) {
+      try {
+        var r = await fetch('./data.json?v=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        render(await r.json());
+      } catch (e2) {
+        $('filters').innerHTML = FILTERS.map(function(f){
+          return '<div class="filter"><div class="f-head"><span class="dot '+f.cls+'">'+f.id+'</span>'+escapeHtml(f.name)+'</div><div class="f-meta">建议周期：<b>'+f.cycle+'</b></div></div>';
+        }).join('');
+        $('list').innerHTML = '<div class="empty">记录暂时加载失败，请稍后刷新重试；也可前往 GitHub 仓库查看 data.json。</div>';
+      }
+    }
+  }
+
+  async function saveRecord(){
+    var ids = FILTERS.map(function(f){ return f.id; }).filter(function(id){ return !!selected[id]; });
+    if (!ids.length) { setMsg('请先点选这次换了哪几级滤芯', 'err'); return; }
+    var date = $('date').value || todayStr();
+    var who = ($('submitter').value || '').trim();
+
+    saveBtn.disabled = true;
+    setMsg('正在保存…', '');
+    try {
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          var remote = await fetchRemote();
+          var data = (remote.data && typeof remote.data === 'object') ? remote.data : {};
+          if (!Array.isArray(data.records)) data.records = [];
+          var names = ids.map(function(id){ return byId(id).name; });
+          var rec = { date: date, filters: names, filters_text: names.join('、'), submitted_at: new Date().toISOString() };
+          if (who) rec.submitter = who;
+          data.records.push(rec);
+          data.count = data.records.length;
+          data.updated_at = new Date().toISOString();
+          await putRemote(data, remote.sha, '添加滤芯更换记录：' + date + ' ' + names.join('、'));
+          render(data);
+          resetForm();
+          setMsg('已保存，记录已写入', 'ok');
+          break;
+        } catch (err) {
+          if (err && err.status === 409 && attempt === 0) continue;
+          throw err;
+        }
+      }
+    } catch (err) {
+      setMsg('保存失败：' + (err && err.message ? err.message : '网络异常') + '，请稍后重试', 'err');
+    } finally {
+      saveBtn.disabled = false;
+    }
+  }
+
+  function resetForm(){
+    selected = {};
+    var chips = $('chips').children;
+    for (var i = 0; i < chips.length; i++) chips[i].classList.remove('on');
+    $('submitter').value = '';
+    $('date').value = todayStr();
+  }
+
+  $('date').value = todayStr();
+  saveBtn.addEventListener('click', saveRecord);
+  loadRecords();
 })();
 </script>
 </body>
