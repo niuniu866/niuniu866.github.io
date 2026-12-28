@@ -1,8 +1,8 @@
 {
   "source": "GitHub 公开仓库手动维护（data.json）",
   "repo_url": "https://github.com/niuniu866/niuniu866.github.io",
-  "updated_at": "2026-12-26T14:30:52+00:00",
-  "count": 1,
+  "updated_at": "2026-12-28T09:31:44.536Z",
+  "count": 2,
   "records": [
     {
       "date": "2026-12-25",
@@ -10,6 +10,13 @@
         "1级 PP棉滤芯"
       ],
       "filters_text": "1级 PP棉滤芯"
+    },
+    {
+      "date": "2026-12-28",
+      "filters": [
+        "2级 前置活性炭CTO"
+      ],
+      "filters_text": "2级 前置活性炭CTO"
     }
   ]
 }
